@@ -4,7 +4,10 @@ version = "0.1.0"
 description = "Interactively password-protect a local PDF in place"
 readme = "README.md"
 requires-python = ">=3.14"
-dependencies = ["pikepdf>=10"]
+dependencies = [
+    "pikepdf>=10",
+    "questionary>=2.1.1",
+]
 
 [project.scripts]
 pdf-crypt = "pdf_encryption.main:main"

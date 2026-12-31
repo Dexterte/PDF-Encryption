@@ -3,6 +3,8 @@ import warnings
 from getpass import GetPassWarning, getpass
 from pathlib import Path
 
+import questionary
+
 from .config import load_folder, save_folder
 from .encrypt import EncryptionError, encrypt_in_place, is_encrypted
 
@@ -26,7 +28,8 @@ def list_pdfs(folder: Path) -> list[Path]:
     """指定フォルダー直下のPDFを、シンボリックリンクを除いてファイル名順に返す。"""
     return sorted(
         (
-            path for path in folder.iterdir()
+            path
+            for path in folder.iterdir()
             if path.suffix.lower() == ".pdf" and path.is_file(follow_symlinks=False)
         ),
         key=lambda path: (path.name.casefold(), path.name),
@@ -34,18 +37,14 @@ def list_pdfs(folder: Path) -> list[Path]:
 
 
 def select_pdf(files: list[Path]) -> Path | None:
-    """番号に対応するPDFのパスを返す。qで終了する場合はNoneを返す。"""
-    for number, path in enumerate(files, 1):
-        print(f"  {number}) {path.name}")
-    while True:
-        choice = input("暗号化するPDFを選んでください（番号 / qで終了）: ").strip()
-        if choice.lower() == "q":
-            return None
-        if choice.isdecimal() and len(choice) <= len(str(len(files))):
-            number = int(choice)
-            if 1 <= number <= len(files):
-                return files[number - 1]
-        print("一覧にある番号を入力してください。")
+    """一覧で選択したPDFのパスを返す。qの選択や入力中断の場合はNoneを返す。"""
+    choices = [questionary.Choice(path.name, value=path) for path in files]
+    choices.append(questionary.Choice("q", value="q"))
+    target = questionary.select(
+        "暗号化するPDFを選択してください(終了する場合はqを選択してください。)",
+        choices=choices,
+    ).ask()
+    return target if isinstance(target, Path) else None
 
 
 def read_password() -> str:
@@ -75,7 +74,7 @@ def run() -> None:
             return
         if is_encrypted(path):
             print("このPDFはすでに暗号化されています。")
-            continue
+            return
         print(f"置き換えるファイル: {path}")
         encrypt_in_place(path, read_password())
         print(f"暗号化が完了しました: {path}")
@@ -87,7 +86,7 @@ def main() -> int:
     """CLIを実行し、正常終了時は0、処理失敗時は1、入力中断時は130を返す。"""
     try:
         run()
-    except (KeyboardInterrupt, EOFError):
+    except KeyboardInterrupt, EOFError:
         print("\n中断しました。", file=sys.stderr)
         return 130
     except GetPassWarning:
