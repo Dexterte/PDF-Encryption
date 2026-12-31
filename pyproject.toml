@@ -1,7 +1,17 @@
 [project]
 name = "pdf-crypt"
 version = "0.1.0"
-description = "Add your description here"
+description = "Interactively password-protect a local PDF in place"
 readme = "README.md"
 requires-python = ">=3.14"
-dependencies = []
+dependencies = ["pikepdf>=10"]
+
+[project.scripts]
+pdf-crypt = "pdf_encryption.main:main"
+
+[build-system]
+requires = ["uv_build>=0.9,<1"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "pdf_encryption"
