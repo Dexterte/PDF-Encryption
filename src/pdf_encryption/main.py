@@ -6,7 +6,7 @@ from pathlib import Path
 import questionary
 
 from .config import load_folder, save_folder
-from .encrypt import EncryptionError, encrypt_in_place, is_encrypted
+from .encrypt import EncryptionError, encrypt_in_place, open_source_pdf
 
 
 def select_folder() -> Path:
@@ -47,12 +47,19 @@ def select_pdf(files: list[Path]) -> Path | None:
     return target if isinstance(target, Path) else None
 
 
-def read_password() -> str:
+def read_current_password() -> str:
+    """現在の開封用パスワードを非表示で読み取る。"""
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", GetPassWarning)
+        return getpass("現在の開封用パスワードを入力してください: ")
+
+
+def read_new_password() -> str:
     """パスワードを非表示で2回入力させ、空欄と長さを確認して一致した値を返す。"""
     with warnings.catch_warnings():
         warnings.simplefilter("error", GetPassWarning)
         while True:
-            password = getpass("パスワードを入力してください: ")
+            password = getpass("新しい開封用パスワードを入力してください: ")
             if not password:
                 print("パスワードは空にできません。")
                 continue
@@ -65,19 +72,18 @@ def read_password() -> str:
 
 
 def run() -> None:
-    """暗号化済みのPDFは選び直しを求め、未暗号化のPDFを1件処理して終了する。"""
+    """制限のあるPDFは選び直しを求め、1件の開封用パスワードを設定または変更する。"""
     folder = select_folder()
     print(f"対象フォルダー: {folder}")
     while files := list_pdfs(folder):
         path = select_pdf(files)
         if path is None:
             return
-        if is_encrypted(path):
-            print("このPDFはすでに暗号化されています。")
-            return
         print(f"置き換えるファイル: {path}")
-        encrypt_in_place(path, read_password())
-        print(f"暗号化が完了しました: {path}")
+        source = open_source_pdf(path, read_current_password)
+        with source.pdf:
+            encrypt_in_place(source, read_new_password())
+        print(f"開封用パスワードを設定しました: {path}")
         return
     print("PDFが見つかりません。")
 
